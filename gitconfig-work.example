@@ -1,0 +1,10 @@
+# Copy to ~/.gitconfig-work (never commit the real file).
+# Used for every repository under ~/code/work/.
+[user]
+  name = Your Name
+  email = you@company.example
+
+# Optional: use a dedicated SSH key for work repositories
+# (an alternative to the Host aliases in ssh/config.example).
+# [core]
+#   sshCommand = ssh -i ~/.ssh/id_ed25519_work -o IdentitiesOnly=yes

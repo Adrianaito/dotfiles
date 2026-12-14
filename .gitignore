@@ -1,0 +1,33 @@
+# Real Git identity profiles (only the *.example files are tracked)
+gitconfig-work
+gitconfig-personal
+.gitconfig-work
+.gitconfig-personal
+
+# SSH keys and real SSH config
+id_*
+!id_*.example
+*.pem
+*.key
+*.ppk
+ssh/config
+
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+.aws/
+credentials
+*.token
+.npmrc
+.netrc
+
+# Backups created by install.sh and editors
+*.backup
+*.backup.*
+*~
+*.swp
+
+# OS files
+.DS_Store
+Thumbs.db

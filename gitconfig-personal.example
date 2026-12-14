@@ -1,0 +1,11 @@
+# Copy to ~/.gitconfig-personal (never commit the real file).
+# Used for every repository under ~/code/personal/ and for ~/.dotfiles.
+[user]
+  name = Your Name
+  # Tip: GitHub's no-reply address keeps your real email out of public history.
+  email = 12345678+username@users.noreply.github.com
+
+# Optional: use a dedicated SSH key for personal repositories
+# (an alternative to the Host aliases in ssh/config.example).
+# [core]
+#   sshCommand = ssh -i ~/.ssh/id_ed25519_personal -o IdentitiesOnly=yes

@@ -1,0 +1,48 @@
+# Example SSH config with separate work and personal identities.
+# The installer never touches ~/.ssh. Merge what you need into ~/.ssh/config
+# by hand, then run: chmod 600 ~/.ssh/config
+#
+# Create keys yourself (one per identity), for example:
+#   ssh-keygen -t ed25519 -C "work" -f ~/.ssh/id_ed25519_work
+#   ssh-keygen -t ed25519 -C "personal" -f ~/.ssh/id_ed25519_personal
+# Then add each *.pub key to the matching GitHub/GitLab account.
+#
+# Usage: clone with the alias instead of the real host name:
+#   git clone git@github.com-work:company/repo.git
+#   git clone git@github.com-personal:me/repo.git
+# For an existing repo:
+#   git remote set-url origin git@github.com-work:company/repo.git
+
+# --- GitHub ---------------------------------------------------------------
+Host github.com-work
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_ed25519_work
+  IdentitiesOnly yes
+
+Host github.com-personal
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_ed25519_personal
+  IdentitiesOnly yes
+
+# --- GitLab ---------------------------------------------------------------
+Host gitlab.com-work
+  HostName gitlab.com
+  User git
+  IdentityFile ~/.ssh/id_ed25519_work
+  IdentitiesOnly yes
+
+Host gitlab.com-personal
+  HostName gitlab.com
+  User git
+  IdentityFile ~/.ssh/id_ed25519_personal
+  IdentitiesOnly yes
+
+# --- Defaults for all hosts (keep this block last) -------------------------
+Host *
+  AddKeysToAgent yes
+  # macOS only: store passphrases in the Keychain. IgnoreUnknown lets the
+  # same file work on Linux/WSL, where UseKeychain does not exist.
+  IgnoreUnknown UseKeychain
+  UseKeychain yes

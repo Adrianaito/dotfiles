@@ -59,6 +59,20 @@
 
 [init]
   defaultBranch = master
+
+# Identity: no name/email is stored here. Git refuses to commit until an
+# identity comes from one of the profiles below (or a repo's local config).
 [user]
-	email = ito.dri@gmail.com
-	name = Adriana Ito
+  useConfigOnly = true
+
+# Profiles live outside this repo (see gitconfig-*.example and README).
+# The trailing slash makes each rule apply to every repo below the folder.
+[includeIf "gitdir:~/code/work/"]
+  path = ~/.gitconfig-work
+
+[includeIf "gitdir:~/code/personal/"]
+  path = ~/.gitconfig-personal
+
+# This dotfiles repo is outside ~/code, so it uses the personal profile.
+[includeIf "gitdir:~/.dotfiles/"]
+  path = ~/.gitconfig-personal
