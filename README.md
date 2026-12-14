@@ -8,7 +8,7 @@ and WSL2. Originally forked from [Le Wagon's dotfiles](https://github.com/lewago
 ```
 ~/.dotfiles/
 ├── install.sh                  # Idempotent installer (Linux, macOS, WSL2)
-├── zshrc, zprofile, aliases    # Shell configuration  -> ~/.zshrc, ~/.zprofile, ~/.aliases
+├── zshrc, zprofile, aliases    # Shell config + clone-work/clone-personal -> ~/.zshrc, ~/.zprofile, ~/.aliases
 ├── gitconfig                   # Git aliases/preferences -> ~/.gitconfig (no identity inside)
 ├── gitconfig-work.example      # Template for ~/.gitconfig-work
 ├── gitconfig-personal.example  # Template for ~/.gitconfig-personal
@@ -138,6 +138,61 @@ ssh -T git@github.com-work        # test the connection
 On macOS, `ssh-add --apple-use-keychain ~/.ssh/id_ed25519_work` stores the
 passphrase in the Keychain. On Linux/WSL, `AddKeysToAgent yes` adds keys to the
 running agent on first use.
+
+## Cloning with the right identity
+
+`clone-work` and `clone-personal` (defined in `aliases`) clone into the
+matching folder and rewrite the URL to the matching SSH host alias:
+
+```bash
+clone-work https://github.com/acme/api
+# -> git clone git@github.com-work:acme/api.git ~/code/work/api
+
+clone-personal git@gitlab.com:me/group/sub/site.git
+# -> git clone git@gitlab.com-personal:me/group/sub/site.git ~/code/personal/site
+
+clone-work git@github.com:other-org/api.git other-api   # custom folder name
+```
+
+They accept GitHub and GitLab URLs in SSH (`git@host:path`, `ssh://git@host/path`)
+or HTTPS form, including nested GitLab groups. They refuse to run if the
+destination already exists, if the URL is not a plain repository URL (for
+example a `/tree/main` browser link), or if the SSH alias is missing from
+`~/.ssh/config`.
+
+## How Git identities and SSH keys work together
+
+Two independent things must match: **who you are in commits** (name and email)
+and **which account you authenticate as** (SSH key). Both are chosen by folder:
+
+| Repository in      | Commit identity from    | SSH key                       |
+|--------------------|-------------------------|-------------------------------|
+| `~/code/work/`     | `~/.gitconfig-work`     | `~/.ssh/id_ed25519_work`      |
+| `~/code/personal/` | `~/.gitconfig-personal` | `~/.ssh/id_ed25519_personal`  |
+
+1. `gitconfig` includes the profile for the folder (`includeIf "gitdir:..."`).
+2. The profile sets `user.name`/`user.email` and
+   `core.sshCommand = ssh -i ~/.ssh/id_ed25519_<profile> -o IdentitiesOnly=yes`,
+   so every remote of a repo in that folder uses that key, even a plain
+   `git@github.com:` URL.
+3. The `*-work` / `*-personal` host aliases in `~/.ssh/config` select the same
+   key. They make the remote URL itself say which account it uses, and they also
+   work outside Git (`ssh -T git@github.com-work`).
+
+Keep the three consistent: a repo in `~/code/work` should have a `-work` remote
+(or plain host) and the work key in its profile. If they disagree (for example a
+`github.com-personal` remote inside `~/code/work`), SSH may offer both keys and
+you can end up authenticated as the wrong account. Check with:
+
+```bash
+git config --show-origin user.email      # which profile is active
+git config core.sshCommand               # which key Git uses
+git remote -v                            # which host alias the remote uses
+```
+
+Profiles created by `install.sh` include `core.sshCommand`. For an existing
+profile without it, the installer prints a warning and leaves the file alone;
+copy the `[core]` block from `gitconfig-<profile>.example`.
 
 ## Updating
 

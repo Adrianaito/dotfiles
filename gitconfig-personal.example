@@ -5,7 +5,8 @@
   # Tip: GitHub's no-reply address keeps your real email out of public history.
   email = 12345678+username@users.noreply.github.com
 
-# Optional: use a dedicated SSH key for personal repositories
-# (an alternative to the Host aliases in ssh/config.example).
-# [core]
-#   sshCommand = ssh -i ~/.ssh/id_ed25519_personal -o IdentitiesOnly=yes
+# Use the personal SSH key for every remote of repos in this folder, even
+# plain git@github.com: URLs. Must be the same key as the *-personal Host
+# aliases in ssh/config.example, so both mechanisms agree.
+[core]
+  sshCommand = ssh -i ~/.ssh/id_ed25519_personal -o IdentitiesOnly=yes

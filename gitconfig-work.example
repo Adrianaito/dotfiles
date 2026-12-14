@@ -4,7 +4,8 @@
   name = Your Name
   email = you@company.example
 
-# Optional: use a dedicated SSH key for work repositories
-# (an alternative to the Host aliases in ssh/config.example).
-# [core]
-#   sshCommand = ssh -i ~/.ssh/id_ed25519_work -o IdentitiesOnly=yes
+# Use the work SSH key for every remote of repos in this folder, even
+# plain git@github.com: URLs. Must be the same key as the *-work Host
+# aliases in ssh/config.example, so both mechanisms agree.
+[core]
+  sshCommand = ssh -i ~/.ssh/id_ed25519_work -o IdentitiesOnly=yes

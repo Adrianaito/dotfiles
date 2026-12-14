@@ -93,6 +93,9 @@ setup_git_profile() {
   local profile="$1" file="$HOME/.gitconfig-$1" answer name email
   if [ -e "$file" ]; then
     info "Git profile $file already exists (left unchanged)"
+    if ! git config -f "$file" core.sshCommand > /dev/null 2>&1; then
+      warn "$file has no core.sshCommand; see $DOTFILES_DIR/gitconfig-$profile.example"
+    fi
     return 0
   fi
   if [ ! -t 0 ]; then
@@ -107,7 +110,7 @@ setup_git_profile() {
   if [ -z "$name" ] || [ -z "$email" ]; then
     warn "Name or email empty: skipped $profile Git profile"; return 0
   fi
-  if (umask 077 && printf '[user]\n  name = %s\n  email = %s\n' "$name" "$email" > "$file"); then
+  if (umask 077 && printf '[user]\n  name = %s\n  email = %s\n[core]\n  sshCommand = ssh -i ~/.ssh/id_ed25519_%s -o IdentitiesOnly=yes\n' "$name" "$email" "$profile" > "$file"); then
     info "Created $file"
   else
     error "Could not write $file"

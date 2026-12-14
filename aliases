@@ -7,3 +7,102 @@ alias serve='ruby -run -e httpd . -p 8000' # Or python -m SimpleHTTPServer :)
 
 # NOTE: On Q3 2021, Le Wagon decided to change the Web Dev curriculum default text editor
 alias stt="echo 'Launching VS Code instead of Sublime Text... (cf ~/.aliases)' && code ."
+
+# --- Clone into ~/code/<profile> with that profile's SSH identity ----------
+# Usage: clone-work <url> [directory]    clone-personal <url> [directory]
+# Accepts GitHub/GitLab SSH and HTTPS URLs and rewrites the host to the
+# matching SSH alias (github.com-work, gitlab.com-personal, ...) defined in
+# ~/.ssh/config (see ~/.dotfiles/ssh/config.example).
+_dotfiles_clone() {
+  emulate -L zsh
+  local profile="$1" url="$2" dir_name="$3"
+  local rest authority host base repo_path alias_host ssh_url dest part
+  local name_re='^[A-Za-z0-9_.][A-Za-z0-9_.-]*$'
+  local -a parts
+
+  if [[ -z "$url" || $# -gt 3 ]]; then
+    print -u2 "Usage: clone-$profile <repository-url> [directory]"
+    return 2
+  fi
+  if [[ "$url" == *[[:space:]?#]* ]]; then
+    print -u2 "clone-$profile: invalid URL (spaces, '?' or '#' not allowed): $url"
+    return 1
+  fi
+
+  # Split the URL into host and repository path
+  case "$url" in
+    https://*/*)
+      rest="${url#https://}"; authority="${rest%%/*}"
+      host="${authority##*@}"; repo_path="${rest#*/}" ;;
+    ssh://*/*)
+      rest="${url#ssh://}"; authority="${rest%%/*}"
+      host="${authority##*@}"; repo_path="${rest#*/}" ;;
+    git@*:*)
+      rest="${url#git@}"; host="${rest%%:*}"; repo_path="${rest#*:}" ;;
+    *)
+      print -u2 "clone-$profile: unsupported URL format: $url"
+      print -u2 "  Expected git@HOST:namespace/repo.git, ssh://git@HOST/namespace/repo.git"
+      print -u2 "  or https://HOST/namespace/repo (HOST: github.com or gitlab.com)"
+      return 1 ;;
+  esac
+
+  # Accept the real hosts and the existing aliases of either profile
+  case "${host:l}" in
+    github.com|github.com-work|github.com-personal) base=github.com ;;
+    gitlab.com|gitlab.com-work|gitlab.com-personal) base=gitlab.com ;;
+    *)
+      print -u2 "clone-$profile: unsupported host '$host' (only github.com and gitlab.com)"
+      return 1 ;;
+  esac
+
+  # Normalize the path: drop one trailing slash and the .git suffix
+  repo_path="${repo_path%/}"; repo_path="${repo_path%.git}"
+  if [[ -z "$repo_path" || "$repo_path" == /* || "$repo_path" == *//* ]]; then
+    print -u2 "clone-$profile: invalid repository path in URL: $url"
+    return 1
+  fi
+  parts=("${(@s:/:)repo_path}")
+  for part in "${parts[@]}"; do
+    if [[ ! "$part" =~ $name_re || "$part" == . || "$part" == .. ]]; then
+      print -u2 "clone-$profile: invalid path segment '$part' in URL: $url"
+      return 1
+    fi
+  done
+  if [[ $base == github.com && ${#parts} -ne 2 ]]; then
+    print -u2 "clone-$profile: GitHub URLs must be owner/repository: $url"
+    return 1
+  elif (( ${#parts} < 2 )); then
+    print -u2 "clone-$profile: GitLab URLs must be group[/subgroup...]/repository: $url"
+    return 1
+  fi
+
+  # Destination: ~/code/<profile>/<directory or repository name>
+  dir_name="${dir_name:-${parts[-1]}}"
+  if [[ ! "$dir_name" =~ $name_re || "$dir_name" == . || "$dir_name" == .. ]]; then
+    print -u2 "clone-$profile: invalid directory name: $dir_name"
+    return 1
+  fi
+  dest="$HOME/code/$profile/$dir_name"
+  if [[ -e "$dest" || -L "$dest" ]]; then
+    print -u2 "clone-$profile: $dest already exists; not overwriting"
+    print -u2 "  Pass another directory name: clone-$profile $url <directory>"
+    return 1
+  fi
+
+  # The SSH alias must exist, otherwise ssh would try to resolve it as a host
+  alias_host="$base-$profile"
+  if ! ssh -G "$alias_host" 2> /dev/null | grep -qix "hostname $base"; then
+    print -u2 "clone-$profile: SSH host alias '$alias_host' is not configured in ~/.ssh/config"
+    print -u2 "  See ~/.dotfiles/ssh/config.example"
+    return 1
+  fi
+  [[ -f "$HOME/.gitconfig-$profile" ]] ||
+    print -u2 "clone-$profile: warning: ~/.gitconfig-$profile is missing; commits will be refused"
+
+  mkdir -p -- "$HOME/code/$profile" || return 1
+  ssh_url="git@$alias_host:$repo_path.git"
+  print "Cloning $ssh_url into $dest"
+  git clone -- "$ssh_url" "$dest"
+}
+clone-work()     { _dotfiles_clone work "$@"; }
+clone-personal() { _dotfiles_clone personal "$@"; }
